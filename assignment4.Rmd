@@ -1,0 +1,369 @@
+---
+title: "INFO304 Assignment 4"
+author: "Kruti Mistry"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+### Question 1 
+
+## a
+
+The paper investigates the problem of predicting hospital Length of Stay (LOS) from clinical and administrative data.
+The authors aim to determine how LOS prediction has been modelled, which data and algorithms are used, how model performance is assessed, and whether these approaches can be organised within a unified analytical framework.
+The broader goal is to support improved hospital resource planning, discharge management, and patient-flow optimisation.
+
+## b
+
+Across 122 studies, the datasets used for LOS prediction were drawn mainly from hospital information systems and electronic health records.
+The dependent variable, LOS, was measured in days and typically exhibited a highly right-skewed distribution.
+Predictor variables commonly included patient demographics, admission type, diagnosis and procedure codes, comorbidity indices, and hospital-related factors.
+The review notes wide variation in dataset size, data quality, and the range of explanatory variables used.
+
+## c
+
+Most studies performed an exploratory or feature-selection phase before model building.
+Common techniques included correlation analysis, univariate filtering, stepwise regression, principal-component analysis, or clustering to reduce redundancy and dimensionality.
+Outliers and missing values were often removed or imputed.
+However, the authors highlight inconsistent and incomplete reporting of these preprocessing steps, which limits transparency and reproducibility.
+
+## d
+
+Because LOS is non-normally distributed, many studies applied logarithmic transformation to the LOS variable to stabilise variance and reduce skewness.
+Continuous predictors were frequently normalised or standardised, and categorical variables were encoded numerically (for example, by one-hot encoding).
+Some studies constructed composite or derived features—such as comorbidity scores or principal components—to capture underlying relationships among variables.
+
+## e
+
+The review identifies three main classes of modelling architecture:
+
+Statistical models such as linear and multiple regression, Cox proportional-hazards, and generalised linear models;
+
+Machine-learning approaches including decision trees, random forests, gradient boosting, and support-vector machines;
+
+Deep-learning architectures such as artificial neural networks and recurrent (LSTM) networks for temporal data.
+Recent work often combines these methods in hybrid or ensemble frameworks to capture nonlinear relationships and interactions.
+
+
+## f
+
+Model parameters were determined through a range of optimisation and tuning strategies.
+Regression-based methods estimated parameters using least-squares or maximum-likelihood procedures, while machine-learning algorithms used empirical tuning through grid search, cross-validation, or trial-and-error adjustment of hyperparameters such as tree depth, number of estimators, or learning rate.
+Few studies provided detailed justification for chosen parameter settings, reflecting a lack of standardisation in reporting.
+
+
+## g
+
+Nearly all studies employed supervised-learning frameworks with explicit training and testing phases.
+The most common strategies were randomised train–test splits (often 70/30 or 80/20) and k-fold cross-validation.
+Some studies applied bootstrapping or temporal hold-out validation, training on earlier admissions and testing on later data.
+The authors emphasise that inconsistent validation protocols make cross-study comparison difficult.
+
+
+## h
+
+For continuous LOS prediction, performance was usually assessed using Root Mean Squared Error (RMSE), Mean Absolute Error (MAE), and R².
+When LOS was converted into categorical outcomes (for example, short vs. long stay), classification metrics such as accuracy, area under the ROC curve, and F-measure were used.
+A smaller number of studies reported relative measures such as the Root Relative Squared Error (RRSE) or normalised RMSE to enable comparison between datasets.
+The review calls for standardised evaluation metrics to improve comparability across future research.
+
+## i
+
+Overall predictive performance was moderate.
+Typical RMSE values ranged between approximately 2 and 7 days, with R² values commonly below 0.6.
+No single modelling technique consistently out-performed others; accuracy depended largely on data quality, feature selection, and clinical context.
+Tree-based ensemble methods and neural networks sometimes achieved modest improvements but at the cost of interpretability.
+The authors conclude that reliable LOS prediction remains challenging and that context-specific or speciality-specific models may provide better results than universal, hospital-wide approaches.
+
+
+### Question 2 Part 1
+
+```{r}
+cA <- read.csv("cityA.csv")
+cB <- read.csv("cityB.csv")
+
+summary(cA$LOS)
+summary(cB$LOS)
+
+```
+
+
+The summary of the Length of Stay (LOS) variable for both hospitals shows that City A has a minimum LOS of 1 day, a median of 2 days, a mean of 4.09 days, and a maximum of 249 days. City B also has a minimum LOS of 1 day, a median of 2 days, a mean of 3.92 days, and a maximum of 216 days. In both cities, the first quartile is 1 day and the third quartile is 5 days for City A and 4 days for City B, indicating that most patients stay only a few days in hospital. The mean values are roughly twice the medians, which shows that both datasets are strongly right-skewed; a small number of patients with very long stays extend the upper tail of the distribution and raise the overall average. City A’s slightly higher mean and greater maximum LOS suggest that it treats a higher proportion of complex or long-term cases, while City B appears to handle a slightly lighter or more routine workload. The general pattern of shorter stays for the majority of patients and a few extended admissions is typical of hospital data where the majority of admissions are acute, short-term events and only a minority involve prolonged care. Because the distributions are heavily skewed, applying a logarithmic transformation such as log1p(LOS) would make the data more symmetric and stabilise the variance, improving suitability for later modelling.
+
+
+```{r}
+hist(cA$LOS, breaks=60, main="City A LOS", xlab="Days")
+hist(cB$LOS, breaks=60, main="City B LOS", xlab="Days")
+
+```
+
+These two histograms show the distribution of Length of Stay (LOS) for City A and City B. In both hospitals, the pattern is extremely right-skewed, with the vast majority of patients staying only one or two days and a very small number remaining in hospital for extended periods. The spike at the lower end of the axis represents short-stay admissions, while the long, thin tail stretching toward 200 – 250 days represents patients with chronic or complex conditions who occupy beds for months. The visual pattern confirms the numerical summaries: although the median stay is only two days, a few outliers cause the mean to rise to around four days. City A has a slightly longer upper tail, with individual cases exceeding 240 days, suggesting that it accommodates more long-term or specialist cases than City B. The concentration of such high-LOS values in City A implies that it may serve as a larger regional or tertiary facility. The non-normal shape of both distributions indicates that the LOS variable requires transformation before modelling. Applying a logarithmic transformation such as log1p(LOS) would compress the scale of extreme values, produce a more symmetric distribution, and stabilise variance, which makes the data more suitable for regression analysis.
+
+
+```{r}
+boxplot(LOS ~ GENDER, data=cA)
+boxplot(LOS ~ HLTHSPEC, data=cA)
+plot(cA$AGE_ADM, cA$LOS)
+
+
+```
+
+
+The boxplots and scatterplot together show how the Length of Stay (LOS) in hospital varies with the key explanatory factors available at admission. The first plot compares LOS between males and females. The distributions are very similar, with both genders showing a concentration of short stays and a few extreme outliers extending beyond 200 days. The median LOS is approximately the same for both groups, and while the male group contains a slightly higher number of long-stay outliers, the overall difference between genders is small. This suggests that gender alone is not a strong predictor of LOS.
+
+The second boxplot compares LOS across different health specialty codes. There is substantial variation between specialties, indicating that the type of medical service strongly influences how long a patient remains in hospital. Medical specialties such as general medicine (M00), cardiology (M10), and orthopaedics (S45) show noticeably wider spreads and higher median LOS values, reflecting the complexity and recovery time associated with these conditions. In contrast, maternity services (P60, P70) and short-stay surgical units have much shorter and more uniform stays. This variation highlights that the admitting specialty captures much of the heterogeneity in LOS and will likely be an important explanatory variable in predictive models.
+
+The scatterplot of LOS against age at admission shows that most patients, regardless of age, have relatively short stays. However, the spread of LOS increases with age, and a small cluster of elderly patients has substantially longer stays. This pattern suggests that age has a weak but positive association with LOS: younger patients are typically discharged quickly, while older patients are more likely to experience complications or require additional care, leading to extended admissions. Overall, these relationships confirm that while LOS is dominated by a large number of short stays, certain factors—particularly the admitting specialty and, to a lesser extent, patient age—contribute to longer hospital stays.
+
+
+```{r}
+source("bedcount.R")
+bcA <- bedcount(cA)
+plot.bc(bcA)
+bcB <- bedcount(cB)
+plot.bc(bcB)
+```
+
+The bed count plots illustrate how hospital occupancy changed over the one-year period for the two cities. In City A, the number of occupied beds rose sharply at the beginning of the time series and then stabilised between roughly 700 and 900 beds for most of the year. The pattern is cyclical, with small regular fluctuations that likely correspond to weekly discharge and admission cycles—admissions increasing during weekdays and dipping around weekends. There is a clear drop in occupancy around late December to early January, which coincides with the holiday period when elective procedures are reduced and fewer patients are admitted. Toward the end of the year, the number of occupied beds again declines slightly, which is consistent with the dataset ending before a full replacement of discharged patients can occur. Overall, City A appears to operate as a large hospital with consistently high demand and stable utilisation throughout the year.
+
+In contrast, City B maintains a lower level of occupancy, typically between 250 and 400 beds. Its overall pattern is similar, showing an initial increase, steady operation through most months, and a noticeable dip during the December–January period. The smaller capacity and greater variability in daily counts suggest that City B serves a smaller population or a more specialised facility with fewer long-term admissions. Both plots show that the start and end of the year appear artificially low because of boundary effects in the one-year dataset, where admissions or discharges outside the recorded period are not included.
+
+From the behaviour of bed count over time, new explanatory variables can be derived to capture temporal and operational effects that influence LOS. Variables such as the day of the week or an indicator for weekend admission could explain shorter or longer stays depending on discharge practices. A seasonal variable (month or quarter) may capture demand changes linked to winter illnesses or holiday closures. Another possible variable is the previous-day bed load, which measures hospital pressure; higher occupancy levels may lead to faster discharges or delayed admissions. Including these variables in the data before modelling will help account for time-dependent variation in hospital activity and improve the interpretability of LOS predictions.
+
+
+
+City A and City B display clear differences in both the scale of their operations and their overall patient patterns. City A appears to function as a larger regional or tertiary hospital, serving a higher volume of admissions and maintaining consistently higher bed occupancy levels throughout the year. Its average number of occupied beds ranges between about 700 and 900, and its Length of Stay (LOS) distribution includes more long-term admissions, with some patients remaining for up to 249 days. This suggests that City A manages a broader mix of cases, including complex medical or chronic conditions that require extended inpatient care. The steady occupancy levels and minimal daily fluctuations indicate an efficient throughput system, supported by a continuous inflow of emergency and elective patients.
+
+In contrast, City B shows a smaller scale of operation, with daily bed occupancy typically ranging between 250 and 400 beds. Its LOS pattern is similar to City A’s but with a slightly lower mean and fewer extreme long-stay cases, implying that City B treats a higher proportion of short-stay or less complex patients. The greater variation in daily occupancy in City B reflects more sensitivity to scheduling patterns and local demand, consistent with a medium-sized hospital serving a smaller population. Both hospitals show a pronounced reduction in occupancy around the end-of-year holiday period, which corresponds to a decrease in elective admissions and increased discharges during that time.
+
+Overall, City A demonstrates the characteristics of a large, high-capacity hospital with stable utilisation and a wider clinical range, while City B behaves more like a smaller regional facility with moderate occupancy and shorter stays. These contrasts suggest differences in health service delivery, population demographics, and hospital specialisation between the two cities.
+
+Three new explanatory variables were added to both datasets to capture time- and scale-related effects that are not directly represented in the raw data:
+
+
+```{r}
+cA$weekday_admit <- weekdays(as.Date(cA$EVSTDATE))
+cA$is_weekend <- cA$weekday_admit %in% c("Saturday","Sunday")
+cA$log_LOS <- log1p(cA$LOS)
+
+```
+
+The variable weekday_admit records the day of admission, allowing weekday patterns to be examined. is_weekend converts this information into a logical indicator that distinguishes weekend admissions from weekday ones, since weekend stays often differ due to reduced discharge and elective surgery scheduling. The variable log_LOS applies a natural-log transformation to the Length of Stay, reducing the strong right-skew and stabilising the variance. This transformation ensures that later modelling will not be dominated by a small number of extreme long-stay cases.
+
+
+```{r}
+head(cA[, c("EVSTDATE","weekday_admit","is_weekend","LOS","log_LOS")])
+summary(cA$log_LOS)
+
+```
+
+The additional variables were successfully created to capture temporal and scale-related patterns in the hospital data. The variable weekday_admit records the day of admission, and is_weekend identifies whether the admission occurred on a Saturday or Sunday. This allows later modelling to test whether weekend admissions are associated with longer stays, which may occur due to limited weekend discharges and fewer elective procedures. The variable log_LOS applies a natural logarithmic transformation to the Length of Stay. The transformed LOS values now range from 0.69 to 5.52, with a median of 1.10 and a mean of 1.32. This is a much narrower and more symmetric range than the original LOS distribution, confirming that the transformation successfully reduced skewness and stabilised the variance. The modified dataset is now ready for use in predictive modelling in the next stage of the analysis.
+
+
+### Question 2 Part 2
+
+```{r}
+if ("EventType" %in% names(cA) && !"EVENT_TYPE" %in% names(cA)) names(cA)[names(cA)=="EventType"] <- "EVENT_TYPE"
+if ("EventType" %in% names(cB) && !"EVENT_TYPE" %in% names(cB)) names(cB)[names(cB)=="EventType"] <- "EVENT_TYPE"
+
+# Dates
+if (!inherits(cA$EVSTDATE, "Date")) cA$EVSTDATE <- as.Date(cA$EVSTDATE)
+if (!inherits(cA$EVENDATE, "Date")) cA$EVENDATE <- as.Date(cA$EVENDATE)
+if (!inherits(cB$EVSTDATE, "Date")) cB$EVSTDATE <- as.Date(cB$EVSTDATE)
+if (!inherits(cB$EVENDATE, "Date")) cB$EVENDATE <- as.Date(cB$EVENDATE)
+
+## Creating the added variables if missing 
+add_vars <- function(df){
+  if (!"weekday_admit" %in% names(df)) df$weekday_admit <- weekdays(df$EVSTDATE)
+  if (!"is_weekend"    %in% names(df)) df$is_weekend    <- df$weekday_admit %in% c("Saturday","Sunday")
+  if (!"log_LOS"       %in% names(df)) df$log_LOS       <- log1p(df$LOS)
+  df
+}
+cA <- add_vars(cA)
+cB <- add_vars(cB)
+
+## Factorise only the columns that are present
+to_factor <- c("GENDER","HLTHSPEC","EVENT_TYPE","weekday_admit","is_weekend")
+mk_factors <- function(df){
+  present <- intersect(to_factor, names(df))
+  df[present] <- lapply(df[present], function(x) if (is.factor(x)) x else factor(x))
+  df
+}
+cA <- mk_factors(cA)
+cB <- mk_factors(cB)
+
+rrse <- function(y, yhat){
+  sqrt(sum((y - yhat)^2, na.rm=TRUE) / sum((y - mean(y, na.rm=TRUE))^2))
+}
+
+test.lm_safe <- function(data, formula, perc.train=0.9){
+  resp <- as.character(formula)[2]
+  n <- nrow(data); tr <- sample(n, floor(perc.train*n), replace=FALSE)
+  train <- data[tr, ]; test <- data[-tr, ]
+
+  f.names <- names(train)[sapply(train, is.factor)]
+  if (length(f.names)){
+    for (nm in f.names){
+      train[[nm]] <- droplevels(train[[nm]])
+      test[[nm]]  <- factor(test[[nm]], levels = levels(train[[nm]]))  # unseen -> NA
+    }
+  }
+
+  fit  <- lm(formula, data=train)
+  yhat <- predict(fit, newdata=test)
+  ok   <- !is.na(yhat) & !is.na(test[[resp]])
+  rrse(test[[resp]][ok], yhat[ok])
+}
+
+## formulas
+formA <- log_LOS ~ AGE_ADM + GENDER + HLTHSPEC + Dep06 + EVENT_TYPE + weekday_admit + is_weekend
+formB <- log_LOS ~ AGE_ADM + GENDER + HLTHSPEC + Dep06 + EVENT_TYPE + weekday_admit + is_weekend
+
+## 100× 90/10 replicates
+set.seed(42)
+errsA <- replicate(100, test.lm_safe(cA, formA, perc.train=0.9))
+set.seed(42)
+errsB <- replicate(100, test.lm_safe(cB, formB, perc.train=0.9))
+
+mean(errsA); sd(errsA)
+mean(errsB); sd(errsB)
+
+
+
+
+```
+
+Separate linear models were fitted for City A and City B using all available admission-time variables except for diag01. The predictors included age at admission, gender, health specialty, deprivation index, event type, weekday of admission, and weekend indicator, with log(LOS + 1) as the response to reduce skewness. Each model was evaluated over 100 random 90/10 train–test splits using the Root Relative Squared Error (RRSE) to measure predictive accuracy.
+
+The average RRSE for City A was 0.888 (± 0.005), and for City B it was 0.859 (± 0.008).
+Because RRSE = 1 represents the error obtained by simply predicting the mean LOS, both models perform moderately better than a naïve mean predictor. However, values close to 1 indicate that much of the variation in LOS remains unexplained. The small standard deviations show that the models are stable across repeated random samples, suggesting consistent but limited predictive power.
+
+
+Length of stay is influenced by many complex, interacting, and partly unobserved factors—such as the severity of illness, comorbidities, complications, discharge planning delays, and hospital resource constraints. These influences are non-stationary, meaning the relationships between predictors and LOS differ across specialties, age groups, and seasons. Moreover, the LOS distribution is highly right-skewed, dominated by many short admissions and a few very long ones, which reduces the effectiveness of global linear models even after logarithmic transformation.
+
+To improve predictability, the problem can be decomposed into smaller, more homogeneous subsets—a local modelling approach.
+For instance:
+
+- Build separate models for major clinical specialties (e.g., medical, surgical, maternity).
+
+- Combine categories with few observations to stabilise parameter estimates.
+
+- Model long stays vs. short stays using logistic regression to classify risk rather than predict exact duration.
+
+- Introduce temporal features (month or season) or occupancy-related variables (bed load) to capture time-varying effects.
+
+
+Possible Improvements:
+
+- Local linear models: fitting separate regressions by specialty or age band often lowers RRSE by removing cross-group heterogeneity.
+
+- Random forests: can capture nonlinear interactions (e.g., age × specialty × weekend) and typically yield slightly lower RRSE at the cost of interpretability.
+
+- Regularised regression: ridge or lasso penalties handle multicollinearity and shrink noisy coefficients.
+
+- Binary long-stay classification: converting the target to “long stay = yes/no” simplifies prediction and provides actionable risk indicators for bed-management systems.
+
+
+The baseline global linear models achieved moderate accuracy (RRSE ≈ 0.86–0.89) and consistent performance across replicates. LOS remains difficult to model because of data heterogeneity and unmeasured drivers of patient flow. Using local models, non-linear methods, and derived operational variables is expected to capture more of the structure in the data and meaningfully improve predictive accuracy in subsequent stages.
+
+
+### Question 2 Part 3
+
+```{r}
+sort(table(cA$diag01), decreasing=TRUE)[1:20]
+sort(table(cB$diag01), decreasing=TRUE)[1:20]
+
+```
+
+
+```{r}
+subA <- subset(cA, diag01 == "J189")
+subB <- subset(cB, diag01 == "J189")
+
+summary(subA$LOS); hist(subA$LOS, breaks=40, main="City A – Pneumonia LOS")
+summary(subB$LOS); hist(subB$LOS, breaks=40, main="City B – Pneumonia LOS")
+
+
+```
+
+For the diagnosis J189 – Pneumonia, unspecified organism, both hospitals have a substantial number of admissions (City A ≈ 700 cases, City B ≈ 520 cases). Pneumonia is an acute lower-respiratory infection that commonly requires short-term inpatient care but can involve extended recovery for elderly or high-risk patients.
+
+The distribution of Length of Stay (LOS) is highly right-skewed in both cities. In City A, LOS ranges from 1 to 29 days with a mean of 4.76 and a median of 3 days. City B shows a similar pattern, ranging from 1 to 37 days with a mean of 4.52 and a median of 3 days. The histograms confirm that most patients stay 2–4 days, while a small number remain longer than 20 days. This long tail represents severe cases, comorbidities, or post-infection complications that prolong hospitalisation. Overall, LOS for pneumonia is slightly higher in City A, suggesting either greater clinical complexity or slower discharge turnover compared with City B.
+
+The strong skew and presence of a few extended stays indicate that LOS should be log-transformed for modelling, since a simple linear model on raw LOS would be dominated by these outliers.
+
+```{r}
+subA <- subset(cA, diag01 == "J189")
+subB <- subset(cB, diag01 == "J189")
+
+subA$log_LOS <- log1p(subA$LOS)
+subB$log_LOS <- log1p(subB$LOS)
+
+to_factor <- c("GENDER","HLTHSPEC","EVENT_TYPE","weekday_admit","is_weekend")
+refactor <- function(df){
+  present <- intersect(to_factor, names(df))
+  df[present] <- lapply(df[present], function(x) factor(x))
+  df
+}
+subA <- refactor(subA); subB <- refactor(subB)
+
+## Safer RRSE: returns NA if test response has zero variance
+rrse_safe <- function(y, yhat){
+  ok <- !is.na(yhat) & !is.na(y)
+  if (sum(ok) < 2) return(NA_real_)
+  if (var(y[ok]) == 0) return(NA_real_)    
+  sqrt(sum((y[ok]-yhat[ok])^2) / sum((y[ok]-mean(y[ok]))^2))
+}
+
+test.lm_safe <- function(data, formula, perc.train=0.9){
+  resp <- as.character(formula)[2]          # MUST be a column name (log_LOS)
+  n <- nrow(data); tr <- sample(n, floor(perc.train*n), replace=FALSE)
+  train <- data[tr, ]; test <- data[-tr, ]
+
+  f.names <- names(train)[sapply(train, is.factor)]
+  if (length(f.names)){
+    for (nm in f.names){
+      train[[nm]] <- droplevels(train[[nm]])
+      test[[nm]]  <- factor(test[[nm]], levels = levels(train[[nm]]))  # unseen -> NA
+    }
+  }
+
+  fit  <- lm(formula, data=train)
+  yhat <- predict(fit, newdata=test)
+  rrse_safe(test[[resp]], yhat)
+}
+
+form_diag <- log_LOS ~ AGE_ADM + GENDER + HLTHSPEC + Dep06 + EVENT_TYPE +
+                        weekday_admit + is_weekend
+
+set.seed(42)
+errs_diagA <- replicate(100, test.lm_safe(subA, form_diag, perc.train=0.9))
+set.seed(42)
+errs_diagB <- replicate(100, test.lm_safe(subB, form_diag, perc.train=0.9))
+
+mean(errs_diagA, na.rm=TRUE); sd(errs_diagA, na.rm=TRUE)
+mean(errs_diagB, na.rm=TRUE); sd(errs_diagB, na.rm=TRUE)
+
+```
+
+Using pneumonia (J189) as the diagnosis-specific cohort met the “>100 in both cities” requirement and provided a clinically coherent group with enough variability in length of stay (LOS) to test modelling. In both hospitals the LOS distribution is strongly right-skewed: for City A the range is 1–29 days with mean 4.76 and median 3; for City B the range is 1–37 days with mean 4.52 and median 3. The histograms you produced show many short admissions clustered around two to four days and a thin but long tail of extended stays, which is consistent with a mix of uncomplicated cases and a small number of severe or complex presentations. Because of that skew, the response was modelled on the log scale (log_LOS), using only variables known at admission: age, gender, health specialty, deprivation index, event type, weekday of admission, and a weekend indicator.
+
+Models were evaluated with a 90/10 train–test split repeated 100 times and scored using RRSE so that performance is directly comparable to a naïve mean predictor. The average RRSE for the pneumonia subset was 0.907 (SD 0.049) for City A and 0.978 (SD 0.064) for City B. RRSE values close to one indicate little improvement over predicting the mean LOS for the test set, so the City B model captures very limited signal, while City A shows only modest improvement. These results are weaker than the global models on all admissions (≈0.888 for City A and ≈0.859 for City B on the log scale), which suggests that even within a single diagnosis the remaining heterogeneity—age mix, comorbidity burden, clinical severity, and discharge constraints—still dominates the variation in LOS. In practical terms, age has a mild positive association with longer stays and medical specialties tend to hold patients longer than surgical or other units, but those effects are not strong enough to reduce error substantially once the long-stay tail is present.
+
+Overall, LOS for a single diagnosis remains difficult to predict from admission-time administrative variables alone. A more tractable strategy is to further localise the task, for example by building separate models for adult versus paediatric pneumonia or for specific specialty pathways, and by simplifying the objective to long-stay risk classification rather than exact duration. Non-linear methods such as random forests on a subset of records can also help by capturing interactions among age, specialty, deprivation and weekend admission, though they trade away interpretability. The current findings show that without richer clinical features (severity markers, lab results, oxygen requirement, or discharge-planning factors), diagnosis-specific LOS models will generally hover near the mean-predictor baseline.
+
+
+### Question 2 Part 4
+
+Predicting hospital length of stay (LOS) is a difficult task because there are so many different factors that influence how long a patient stays in hospital, and most of them aren’t known at the time of admission. The data we usually have at admission—like age, gender, diagnosis code, and deprivation score—only describe part of the picture. LOS can depend on how severe a patient’s condition is, what complications develop, what treatments they receive, and even on non-medical things such as whether they have support at home after discharge. These details aren’t captured in the dataset, so even two patients with the same diagnosis can have very different stays. LOS data also tend to be very skewed, with most people staying just a few days and a small number staying for a very long time, which makes it hard for one model to predict well across all patients.
+
+The way hospitals manage bed counts and admissions also affects LOS. Because beds are a limited resource, hospitals try to keep occupancy as close to full as possible. Discharges often happen on weekdays when support services like physiotherapy or social work are available, while fewer patients are discharged over the weekend. This creates a regular weekly pattern in bed occupancy and can make LOS appear longer for some patients who simply have to wait for the next working day to be discharged. So, some of the variation we see in LOS is caused by the hospital’s operational processes rather than the patient’s medical needs.
+
+To make LOS prediction better, we would need more detailed information. Useful data could include measures of disease severity (such as vital signs, lab results, or comorbidities), treatment details (for example, whether the patient had surgery), and factors that delay discharge (like needing rehabilitation or a rest home placement). Information about social support or living situation would also help, since patients with less support often stay longer. Area-level deprivation data, such as NZDep, can give some context, but it doesn’t perfectly describe individual patients—people living in the same area can have very different circumstances.
+
+A more practical approach is to break the problem into smaller parts instead of trying to predict exact LOS for everyone. For example, hospitals could build separate models for different diagnoses or specialties, or focus on predicting the probability of a “long stay” rather than the exact number of days. Time-to-event models could also be used to estimate how the chance of discharge changes each day. On a larger scale, it might make more sense to model bed demand at the daily or weekly level rather than predicting individual stays.
+
+Altogether, this suggests that building one big national model for LOS isn’t realistic. Different hospitals and regions have very different patient populations, resource levels, and workflows, so a single model wouldn’t capture those differences well. Local models that reflect each hospital’s characteristics and community context would likely perform much better and be more useful for planning and managing hospital resources.
